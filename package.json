@@ -1,0 +1,26 @@
+{
+  "name": "kana-ai-video-factory",
+  "version": "0.1.0",
+  "private": true,
+  "description": "卡纳AI&软装课程宣传视频模板，使用 HTML/CSS/GSAP 预览与 FFmpeg 正式渲染。",
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/check-env.js",
+    "serve": "node scripts/serve.js",
+    "render": "powershell -ExecutionPolicy Bypass -File scripts/render.ps1",
+    "render:dry": "powershell -ExecutionPolicy Bypass -File scripts/render.ps1 -DryRun",
+    "open": "powershell -NoProfile -Command \"Start-Process public/index.html\""
+  },
+  "keywords": [
+    "video",
+    "ffmpeg",
+    "gsap",
+    "hyperframes",
+    "xiaohongshu",
+    "ai-tools"
+  ],
+  "devDependencies": {
+    "gsap": "^3.13.0",
+    "playwright": "^1.54.0"
+  }
+}

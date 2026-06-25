@@ -1,0 +1,5 @@
+node_modules/
+public/assets/exports/*
+!public/assets/exports/.gitkeep
+output/*
+!output/.gitkeep

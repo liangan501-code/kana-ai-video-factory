@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>卡纳AI&软装课程宣传视频模板</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="stage" aria-label="卡纳AI软装课程宣传视频模板">
+      <div class="background-grid"></div>
+      <div class="radar-line"></div>
+      <div class="hud hud-top">卡纳AI软装课 / 横版预览 / 正式宣传模板</div>
+      <div class="hud hud-bottom">真人口播 + 录屏演示 + 课程案例 + 动态字幕</div>
+
+      <section class="scene scene-intro is-active" data-scene="0">
+        <div class="scene-content intro-content">
+          <img class="logo" data-logo src="./assets/logo/logo.png" alt="卡纳AI软装课" />
+          <p class="eyebrow">课程宣传片模板</p>
+          <h1 data-title>卡纳AI&软装课程</h1>
+          <p class="subtitle" data-subtitle>用AI提升软装方案效率，让设计表达更高级</p>
+          <p class="signal-line" data-slogan>AI工具实战 / 软装方案册 / 小红书获客内容</p>
+        </div>
+      </section>
+
+      <section class="scene scene-value" data-scene="1">
+        <div class="scene-content split-content">
+          <div class="copy-stack">
+            <p class="eyebrow">课程价值</p>
+            <h2>把AI工具变成软装方案生产力</h2>
+            <p class="subtitle">从概念、配色、材质到方案册排版，形成可复用工作流。</p>
+          </div>
+          <div class="keyword-panel">
+            <span>主题概念</span>
+            <span>材质色彩</span>
+            <span>方案排版</span>
+            <span>内容获客</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="scene scene-demo" data-scene="2">
+        <div class="scene-content demo-layout">
+          <div class="screen-card">
+            <div class="screen-toolbar">
+              <span></span><span></span><span></span>
+              <b>录屏演示区</b>
+            </div>
+            <video data-screen muted playsinline loop></video>
+            <div class="media-placeholder screen-placeholder">请放入录屏素材：assets/screen-recording/screen.mp4</div>
+          </div>
+          <div class="talking-head">
+            <video data-talking muted playsinline loop></video>
+            <div class="avatar">卡</div>
+            <p>真人口播区</p>
+          </div>
+          <div class="demo-note">
+            <p class="eyebrow">实战演示</p>
+            <h2>主画面看操作，小窗听讲解</h2>
+          </div>
+        </div>
+      </section>
+
+      <section class="scene scene-cases" data-scene="3">
+        <div class="scene-content cases-content">
+          <p class="eyebrow">课程案例</p>
+          <h2>展示软装方案从想法到成稿</h2>
+          <div class="case-grid" data-case-grid>
+            <article><span>课程案例图片 01</span></article>
+            <article><span>课程案例图片 02</span></article>
+            <article><span>课程案例图片 03</span></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="scene scene-outro" data-scene="4">
+        <div class="scene-content outro-content">
+          <img class="logo large" data-logo-end src="./assets/logo/logo.png" alt="卡纳AI软装课" />
+          <p class="eyebrow">关注领取资料</p>
+          <h2 data-cta-title>关注卡纳AI软装课</h2>
+          <p class="subtitle" data-cta-subtitle>领取AI软装课程试听与视频脚本模板</p>
+        </div>
+      </section>
+
+      <div class="caption-box">
+        <span id="captionText">正在读取课程字幕...</span>
+      </div>
+      <div class="timeline">
+        <i id="timelineFill"></i>
+      </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+    <script src="./js/composition.js" type="module"></script>
+  </body>
+</html>

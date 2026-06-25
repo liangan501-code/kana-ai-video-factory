@@ -1,0 +1,56 @@
+{
+  "projectName": "kana-ai-video-factory",
+  "duration": 60,
+  "fps": 30,
+  "brand": {
+    "title": "卡纳AI&软装课程",
+    "subtitle": "用AI提升软装方案效率，让设计表达更高级",
+    "slogan": "AI工具实战 / 软装方案册 / 小红书获客内容",
+    "ctaTitle": "关注卡纳AI软装课",
+    "ctaSubtitle": "领取AI软装课程试听与视频脚本模板"
+  },
+  "assets": {
+    "logo": "assets/logo/logo.png",
+    "talkingHead": "assets/talking-head/talking.mp4",
+    "screenRecording": "assets/screen-recording/screen.mp4",
+    "caseImagesDir": "assets/images",
+    "backgroundMusic": "assets/music/bgm.mp3",
+    "voiceover": "assets/audio/voice.mp3"
+  },
+  "subtitles": {
+    "scriptPath": "scripts/video-script.md",
+    "horizontalFontSize": 54,
+    "verticalFontSize": 76
+  },
+  "render": {
+    "videoCodec": "libx264",
+    "audioCodec": "aac",
+    "pixelFormat": "yuv420p",
+    "useGpu": false
+  },
+  "versions": [
+    {
+      "name": "16x9",
+      "label": "16:9 横版",
+      "width": 1920,
+      "height": 1080,
+      "output": "output/final-16x9.mp4"
+    },
+    {
+      "name": "9x16",
+      "label": "9:16 小红书竖版",
+      "width": 1080,
+      "height": 1920,
+      "output": "output/final-9x16.mp4"
+    }
+  ],
+  "labels": {
+    "screenArea": "录屏演示区",
+    "talkingHeadArea": "真人口播区",
+    "caseArea": "课程案例展示",
+    "missingScreen": "待导入录屏素材",
+    "missingTalkingHead": "待导入真人口播",
+    "missingCase": "待导入课程案例",
+    "missingLogo": "卡纳AI软装课"
+  }
+}
