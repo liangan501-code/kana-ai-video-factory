@@ -10,8 +10,8 @@
     <main class="stage" aria-label="卡纳AI软装课程宣传视频模板">
       <div class="background-grid"></div>
       <div class="radar-line"></div>
-      <div class="hud hud-top">卡纳AI软装课 / 横版预览 / 正式宣传模板</div>
-      <div class="hud hud-bottom">真人口播 + 录屏演示 + 课程案例 + 动态字幕</div>
+      <div class="hud hud-top">卡纳AI软装课 / 无出镜口播版 / 正式宣传模板</div>
+      <div class="hud hud-bottom">录屏原声 + 动态字幕 + 课程案例 + 结尾引导</div>
 
       <section class="scene scene-intro is-active" data-scene="0">
         <div class="scene-content intro-content">
@@ -49,14 +49,19 @@
             <video data-screen muted playsinline loop></video>
             <div class="media-placeholder screen-placeholder">请放入录屏素材：assets/screen-recording/screen.mp4</div>
           </div>
-          <div class="talking-head">
-            <video data-talking muted playsinline loop></video>
-            <div class="avatar">卡</div>
-            <p>真人口播区</p>
+          <div class="narration-panel">
+            <div class="panel-logo">卡纳AI</div>
+            <p class="panel-kicker">无出镜讲解区</p>
+            <p class="panel-audio">录屏原声优先</p>
+            <div class="wave-bars" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <p class="panel-caption" data-panel-caption>正在读取字幕...</p>
+            <p class="panel-status">正在讲解</p>
           </div>
           <div class="demo-note">
             <p class="eyebrow">实战演示</p>
-            <h2>主画面看操作，小窗听讲解</h2>
+            <h2>主画面看操作，右侧同步讲解状态</h2>
           </div>
         </div>
       </section>

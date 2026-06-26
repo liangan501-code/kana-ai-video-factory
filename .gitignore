@@ -1,4 +1,6 @@
 node_modules/
+public/assets/**/*.mp4
+public/assets/**/*.mp3
 public/assets/exports/*
 !public/assets/exports/.gitkeep
 output/*

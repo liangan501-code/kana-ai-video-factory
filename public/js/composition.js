@@ -17,7 +17,6 @@ const fallbackConfig = {
   },
   assets: {
     logo: "assets/logo/logo.png",
-    talkingHead: "assets/talking-head/talking.mp4",
     screenRecording: "assets/screen-recording/screen.mp4",
     caseImagesDir: "assets/images"
   }
@@ -27,7 +26,7 @@ const fallbackScript = [
   "你是不是也想把AI真正用进软装方案工作流？",
   "卡纳AI软装课，把工具演示变成可以落地的设计方法。",
   "从主题概念、材质色彩，到方案册排版，一步步带你做出客户看得懂的表达。",
-  "左侧展示真实录屏操作，右侧保留真人讲解，让学习节奏更清楚。",
+  "主画面展示真实录屏操作，右侧显示讲解状态和当前字幕。",
   "课程案例会展示AI辅助前后的方案效果、页面结构和视觉重点。",
   "你不需要从零摸索提示词，我们会把常用流程拆成可复用模板。",
   "适合软装设计师、家居顾问、设计助理和想做内容获客的个人品牌。",
@@ -66,7 +65,7 @@ async function loadScriptLines() {
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter((line) => line && !line.startsWith("#"))
-      .map((line) => line.replace(/^\s*[-*]\s*/, "").replace(/^\s*\d+[\.\)、]\s*/, ""));
+      .map((line) => line.replace(/^\s*[-*]\s*/, "").replace(/^\s*\d+[\.\)]\s*/, ""));
     return lines.length ? lines : fallbackScript;
   } catch {
     return fallbackScript;
@@ -104,15 +103,6 @@ function applyConfig(config) {
   screen.onerror = () => {
     screen.style.display = "none";
   };
-
-  const talking = $("[data-talking]");
-  talking.src = publicPath(config.assets.talkingHead);
-  talking.onloadeddata = () => {
-    $(".talking-head .avatar").style.display = "none";
-  };
-  talking.onerror = () => {
-    talking.style.display = "none";
-  };
 }
 
 function buildGsapTimeline() {
@@ -135,7 +125,7 @@ function buildGsapTimeline() {
   addTransition(tl, ".scene-value", ".scene-demo", 17.58, "glitch");
   tl.from(".screen-card", { y: 64, opacity: 0, scale: 0.96, duration: 0.68, ease: "power4.out" }, 18.08)
     .from(".screen-toolbar span", { scale: 0, opacity: 0, stagger: 0.07, duration: 0.28, ease: "back.out(2.4)" }, 18.34)
-    .from(".talking-head", { x: 72, opacity: 0, scale: 0.86, duration: 0.58, ease: "back.out(1.7)" }, 18.72)
+    .from(".narration-panel", { x: 72, opacity: 0, scale: 0.86, duration: 0.58, ease: "back.out(1.7)" }, 18.72)
     .from(".demo-note", { y: -38, opacity: 0, duration: 0.48, ease: "sine.out" }, 19.1);
 
   addTransition(tl, ".scene-demo", ".scene-cases", 39.58, "scan");
@@ -164,6 +154,7 @@ function addTransition(tl, fromScene, toScene, at, mode) {
 function updateCaption(second) {
   const active = captions.find((caption) => second >= caption.start && second < caption.end) || captions[captions.length - 1];
   $("#captionText").textContent = active.text;
+  $("[data-panel-caption]").textContent = active.text;
 }
 
 function startClock() {

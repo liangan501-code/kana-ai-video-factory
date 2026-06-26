@@ -84,7 +84,7 @@ function Get-ScriptLines($Config) {
 
 function Add-Input {
   param(
-    [ref]$Args,
+    [ref]$ArgList,
     [string]$PathValue,
     [string]$Kind,
     [double]$Duration
@@ -93,13 +93,13 @@ function Add-Input {
   if (!(Test-Path -LiteralPath $resolved)) {
     return $null
   }
-  $index = [int](($Args.Value | Where-Object { $_ -eq "-i" }).Count)
+  $index = [int](($ArgList.Value | Where-Object { $_ -eq "-i" }).Count)
   if ($Kind -eq "image") {
-    $Args.Value += @("-loop", "1", "-t", "$Duration", "-i", $resolved)
+    $ArgList.Value += @("-loop", "1", "-t", "$Duration", "-i", $resolved)
   } elseif ($Kind -eq "video") {
-    $Args.Value += @("-stream_loop", "-1", "-i", $resolved)
+    $ArgList.Value += @("-stream_loop", "-1", "-i", $resolved)
   } else {
-    $Args.Value += @("-stream_loop", "-1", "-i", $resolved)
+    $ArgList.Value += @("-stream_loop", "-1", "-i", $resolved)
   }
   return $index
 }
@@ -113,6 +113,15 @@ function Get-FirstImages($Config) {
     Where-Object { $_.Extension.ToLowerInvariant() -in @(".png", ".jpg", ".jpeg", ".webp") } |
     Sort-Object Name |
     Select-Object -First 3)
+}
+
+function Test-AudioStream($PathValue) {
+  $resolved = Resolve-ProjectPath $PathValue
+  if (!(Test-Path -LiteralPath $resolved)) {
+    return $false
+  }
+  $probe = & ffprobe -v error -select_streams a:0 -show_entries stream=index -of csv=p=0 $resolved 2>$null
+  return ($LASTEXITCODE -eq 0 -and ![string]::IsNullOrWhiteSpace(($probe | Out-String)))
 }
 
 function Add-Filter([ref]$Filters, [ref]$Current, [ref]$Step, [string]$Body) {
@@ -133,9 +142,11 @@ function Add-DrawBox([ref]$Filters, [ref]$Current, [ref]$Step, [string]$X, [stri
 function Add-MediaOverlay([ref]$Filters, [ref]$Current, [ref]$Step, [int]$InputIndex, [string]$Prefix, [int]$X, [int]$Y, [int]$W, [int]$H, [double]$Start, [double]$End) {
   $fit = "$Prefix`Fit"
   $Filters.Value += "[$InputIndex`:v]scale=$W`:$H`:force_original_aspect_ratio=increase,crop=$W`:$H,setsar=1,trim=duration=$End,setpts=PTS-STARTPTS[$fit]"
-  Add-Filter $Filters $Current $Step "overlay=x=$X:y=$Y:enable='between(t,$Start,$End)'"
-  $last = $Filters.Value[$Filters.Value.Count - 1]
-  $Filters.Value[$Filters.Value.Count - 1] = $last -replace "^\[$($Current.Value)\]", "[$($Current.Value)][$fit]"
+  $previous = $Current.Value
+  $next = "v$($Step.Value)"
+  $Filters.Value += "[$previous][$fit]overlay=x=${X}:y=${Y}:enable='between(t,$Start,$End)'[$next]"
+  $Current.Value = $next
+  $Step.Value++
 }
 
 function Render-Version($Config, $Version, $ScriptLines, [switch]$DryRun) {
@@ -161,11 +172,14 @@ function Render-Version($Config, $Version, $ScriptLines, [switch]$DryRun) {
   $missingTalkingFile = Write-TextFile $workDir "missing-talking.txt" $Config.labels.missingTalkingHead
   $missingCaseFile = Write-TextFile $workDir "missing-case.txt" $Config.labels.missingCase
   $missingLogoFile = Write-TextFile $workDir "missing-logo.txt" $Config.labels.missingLogo
+  $speakerTitleFile = Write-TextFile $workDir "speaker-title.txt" $(if ($Config.labels.speakerTitle) { $Config.labels.speakerTitle } else { "KANA AI" })
+  $speakerStatusFile = Write-TextFile $workDir "speaker-status.txt" $(if ($Config.labels.speakingStatus) { $Config.labels.speakingStatus } else { "SPEAKING" })
+  $speakerAudioFile = Write-TextFile $workDir "speaker-audio.txt" $(if ($Config.labels.screenAudioStatus) { $Config.labels.screenAudioStatus } else { "SCREEN AUDIO" })
 
-  $args = @("-y", "-f", "lavfi", "-i", "color=c=0x050806:s=$($width)x$($height):d=$duration`:r=$($Config.fps)", "-f", "lavfi", "-t", "$duration", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000")
-  $argsRef = [ref]$args
+  $ffmpegInputs = @("-y", "-f", "lavfi", "-i", "color=c=0x050806:s=$($width)x$($height):d=$duration`:r=$($Config.fps)", "-f", "lavfi", "-t", "$duration", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000")
+  $argsRef = [ref]$ffmpegInputs
   $screenIndex = Add-Input $argsRef $Config.assets.screenRecording "video" $duration
-  $talkingIndex = Add-Input $argsRef $Config.assets.talkingHead "video" $duration
+  $screenHasAudio = ($screenIndex -ne $null -and (Test-AudioStream $Config.assets.screenRecording))
   $logoIndex = Add-Input $argsRef $Config.assets.logo "image" $duration
   $imageIndexes = @()
   foreach ($img in Get-FirstImages $Config) {
@@ -187,7 +201,7 @@ function Render-Version($Config, $Version, $ScriptLines, [switch]$DryRun) {
     $captionMaxChars = 12
     $titleX = 70; $titleY = 220; $subtitleY = 380; $sloganY = 480
     $screenX = 70; $screenY = 570; $screenW = 940; $screenH = 560
-    $talkX = 665; $talkY = 1145; $talkW = 320; $talkH = 420
+    $talkX = 70; $talkY = 1145; $talkW = 940; $talkH = 200
     $caseX = @(90, 90, 90); $caseY = @(610, 900, 1190); $caseW = 900; $caseH = 245
     $captionY = 1420
     $logoX = 70; $logoY = 68; $logoW = 190
@@ -206,6 +220,13 @@ function Render-Version($Config, $Version, $ScriptLines, [switch]$DryRun) {
   for ($i = 0; $i -lt $ScriptLines.Count; $i++) {
     $captionFiles += Write-TextFile $workDir ("caption-{0:D2}.txt" -f ($i + 1)) (Wrap-Text $ScriptLines[$i] $captionMaxChars)
   }
+  $panelCaptionFiles = @()
+  $panelCaptionMaxChars = $(if ($isVertical) { 11 } else { 11 })
+  for ($i = 0; $i -lt $ScriptLines.Count; $i++) {
+    $panelCaptionFiles += Write-TextFile $workDir ("panel-caption-{0:D2}.txt" -f ($i + 1)) (Wrap-Text $ScriptLines[$i] $panelCaptionMaxChars)
+  }
+  $captionStart = 0.0
+  $captionDuration = [Math]::Max(3.0, ($duration / $captionFiles.Count))
 
   Add-DrawBox $filtersRef $currentRef $stepRef "54" "48" "$($width - 108)" "$($height - 96)" "0x19f59b@0.10" "between(t,0,$duration)"
   Add-DrawText $filtersRef $currentRef $stepRef $FontBold $titleFile $titleX $titleY $(if ($isVertical) { 82 } else { 92 }) "0xf2fff8" "between(t,0,8)"
@@ -225,11 +246,39 @@ function Render-Version($Config, $Version, $ScriptLines, [switch]$DryRun) {
   }
 
   Add-DrawBox $filtersRef $currentRef $stepRef "$talkX" "$talkY" "$talkW" "$talkH" "0x07100b@0.94" "between(t,18,40)"
-  if ($talkingIndex -ne $null) {
-    Add-MediaOverlay $filtersRef $currentRef $stepRef $talkingIndex "talking" $talkX $talkY $talkW $talkH 18 40
+  Add-DrawBox $filtersRef $currentRef $stepRef "$($talkX + 22)" "$($talkY + 22)" "$($talkW - 44)" "2" "0x19f59b@0.82" "between(t,18,40)"
+  if ($isVertical) {
+    $speakerLogoX = $talkX + 28; $speakerLogoY = $talkY + 46; $speakerLogoSize = 78
+    $speakerTitleX = $talkX + 32; $speakerTitleY = $talkY + 60; $speakerTitleSize = 24
+    $talkingLabelX = $talkX + 130; $talkingLabelY = $talkY + 44; $talkingLabelSize = 32
+    $speakerAudioX = $talkX + 130; $speakerAudioY = $talkY + 90; $speakerAudioSize = 24
+    $speakerStatusX = $talkX + 130; $speakerStatusY = $talkY + 138; $speakerStatusSize = 30
+    $panelCaptionX = $talkX + 360; $panelCaptionY = $talkY + 46; $panelCaptionSize = 22
+    $waveStartX = $talkX + 720; $waveBase = $talkY + 118; $waveStep = 23; $waveW = 8
   } else {
-    Add-DrawText $filtersRef $currentRef $stepRef $FontBold $talkingLabelFile ($talkX + 32) ($talkY + 52) $(if ($isVertical) { 34 } else { 34 }) "0x19f59b" "between(t,18,40)"
-    Add-DrawText $filtersRef $currentRef $stepRef $FontRegular $missingTalkingFile ($talkX + 32) ($talkY + 150) $(if ($isVertical) { 26 } else { 26 }) "0xd7ffe9" "between(t,18,40)"
+    $speakerLogoX = $talkX + 30; $speakerLogoY = $talkY + 52; $speakerLogoSize = 92
+    $speakerTitleX = $talkX + 38; $speakerTitleY = $talkY + 71; $speakerTitleSize = 28
+    $talkingLabelX = $talkX + 42; $talkingLabelY = $talkY + 165; $talkingLabelSize = 34
+    $speakerAudioX = $talkX + 42; $speakerAudioY = $talkY + 214; $speakerAudioSize = 24
+    $speakerStatusX = $talkX + 42; $speakerStatusY = $talkY + 378; $speakerStatusSize = 32
+    $panelCaptionX = $talkX + 42; $panelCaptionY = $talkY + 255; $panelCaptionSize = 24
+    $waveStartX = $talkX + 42; $waveBase = $talkY + 320; $waveStep = 30; $waveW = 12
+  }
+  Add-DrawBox $filtersRef $currentRef $stepRef "$speakerLogoX" "$speakerLogoY" "$speakerLogoSize" "$speakerLogoSize" "0x19f59b@0.92" "between(t,18,40)"
+  Add-DrawText $filtersRef $currentRef $stepRef $FontBold $speakerTitleFile $speakerTitleX $speakerTitleY $speakerTitleSize "0x06100b" "between(t,18,40)"
+  Add-DrawText $filtersRef $currentRef $stepRef $FontBold $talkingLabelFile $talkingLabelX $talkingLabelY $talkingLabelSize "0x7cffc8" "between(t,18,40)"
+  Add-DrawText $filtersRef $currentRef $stepRef $FontRegular $speakerAudioFile $speakerAudioX $speakerAudioY $speakerAudioSize "0xd7ffe9" "between(t,18,40)"
+  Add-DrawText $filtersRef $currentRef $stepRef $FontBold $speakerStatusFile $speakerStatusX $speakerStatusY $speakerStatusSize "0xffef99" "between(t,18,40)"
+  for ($i = 0; $i -lt 8; $i++) {
+    $waveX = $waveStartX + ($i * $waveStep)
+    $waveHeight = "'28+38*abs(sin(t*5.4+$i*0.74))'"
+    $waveY = "'$waveBase-(14+19*abs(sin(t*5.4+$i*0.74)))'"
+    Add-DrawBox $filtersRef $currentRef $stepRef "$waveX" $waveY "$waveW" $waveHeight "0x19f59b@0.86" "between(t,18,40)"
+  }
+  for ($i = 0; $i -lt $panelCaptionFiles.Count; $i++) {
+    $start = [Math]::Round($captionStart + ($i * $captionDuration), 2)
+    $end = [Math]::Round([Math]::Min($duration, $start + $captionDuration), 2)
+    Add-DrawText $filtersRef $currentRef $stepRef $FontRegular $panelCaptionFiles[$i] $panelCaptionX $panelCaptionY $panelCaptionSize "0xf2fff8" "between(t,$start,$end)*between(t,18,40)"
   }
 
   Add-DrawText $filtersRef $currentRef $stepRef $FontBold $caseLabelFile $titleX $(if ($isVertical) { 430 } else { 235 }) $(if ($isVertical) { 56 } else { 64 }) "0xf2fff8" "between(t,40,52)"
@@ -256,8 +305,6 @@ function Render-Version($Config, $Version, $ScriptLines, [switch]$DryRun) {
   }
 
   Add-DrawBox $filtersRef $currentRef $stepRef "0" "$(if ($isVertical) { 1370 } else { 775 })" "$width" "$(if ($isVertical) { 430 } else { 230 })" "0x020805@0.78" "between(t,0,$duration)"
-  $captionStart = 0.0
-  $captionDuration = [Math]::Max(3.0, ($duration / $captionFiles.Count))
   for ($i = 0; $i -lt $captionFiles.Count; $i++) {
     $start = [Math]::Round($captionStart + ($i * $captionDuration), 2)
     $end = [Math]::Round([Math]::Min($duration, $start + $captionDuration), 2)
@@ -270,11 +317,16 @@ function Render-Version($Config, $Version, $ScriptLines, [switch]$DryRun) {
 
   $audioFilters = @("[1:a]atrim=0:$duration,asetpts=PTS-STARTPTS,volume=0[silent]")
   $audioInputs = @("[silent]")
+  if ($screenHasAudio) {
+    $audioFilters += "[$screenIndex`:a]atrim=0:$duration,asetpts=PTS-STARTPTS,volume=1.0[screenAudio]"
+    $audioInputs += "[screenAudio]"
+  }
   if ($bgmIndex -ne $null) {
-    $audioFilters += "[$bgmIndex`:a]atrim=0:$duration,asetpts=PTS-STARTPTS,volume=0.22[bgm]"
+    $bgmVolume = $(if ($screenHasAudio) { "0.12" } else { "0.22" })
+    $audioFilters += "[$bgmIndex`:a]atrim=0:$duration,asetpts=PTS-STARTPTS,volume=$bgmVolume[bgm]"
     $audioInputs += "[bgm]"
   }
-  if ($voiceIndex -ne $null) {
+  if ($voiceIndex -ne $null -and !$screenHasAudio) {
     $audioFilters += "[$voiceIndex`:a]atrim=0:$duration,asetpts=PTS-STARTPTS,volume=1.0[voice]"
     $audioInputs += "[voice]"
   }
@@ -291,7 +343,7 @@ function Render-Version($Config, $Version, $ScriptLines, [switch]$DryRun) {
 
   Push-Location $workDir
   try {
-    $ffmpegArgs = $args + @("-filter_complex_script", "filter.txt", "-map", "[$current]", "-map", "[a]", "-t", "$duration", "-c:v", $Config.render.videoCodec, "-pix_fmt", $Config.render.pixelFormat, "-r", "$($Config.fps)", "-c:a", $Config.render.audioCodec, "-shortest", $outFile)
+    $ffmpegArgs = $ffmpegInputs + @("-filter_complex_script", "filter.txt", "-map", "[$current]", "-map", "[a]", "-t", "$duration", "-c:v", $Config.render.videoCodec, "-pix_fmt", $Config.render.pixelFormat, "-r", "$($Config.fps)", "-c:a", $Config.render.audioCodec, "-shortest", $outFile)
     & ffmpeg @ffmpegArgs
     if ($LASTEXITCODE -ne 0) {
       throw "FFmpeg failed with exit code $LASTEXITCODE"

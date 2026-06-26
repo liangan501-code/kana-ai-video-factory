@@ -46,11 +46,14 @@
   ],
   "labels": {
     "screenArea": "录屏演示区",
-    "talkingHeadArea": "真人口播区",
+    "talkingHeadArea": "无出镜讲解区",
     "caseArea": "课程案例展示",
     "missingScreen": "待导入录屏素材",
-    "missingTalkingHead": "待导入真人口播",
+    "missingTalkingHead": "无出镜口播版",
     "missingCase": "待导入课程案例",
-    "missingLogo": "卡纳AI软装课"
+    "missingLogo": "卡纳AI软装课",
+    "speakerTitle": "卡纳AI",
+    "speakingStatus": "正在讲解",
+    "screenAudioStatus": "录屏原声优先"
   }
 }
